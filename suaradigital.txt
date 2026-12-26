@@ -1,0 +1,137 @@
+Berikut adalah deskripsi lengkap alur kerja prototipe aplikasi pemilu digital (**SuaraDigital**) dari nol hingga audit hasil akhir. Rancangan ini menggabungkan registrasi ***full online* (e-KYC)** tanpa akun/PIN awal, enkripsi di sisi klien (*client-side*), mekanisme **amplop ganda digital**, hak memilih ulang (*re-vote*), serta penghitungan suara terenkripsi yang dapat diaudit publik.
+
+---
+
+### 1. Arsitektur Komponen (Pemisahan Layanan)
+
+Kunci keamanan sistem ini adalah **tidak menaruh seluruh proses dalam satu server**. Setiap komponen hanya memiliki akses ke data yang memang menjadi tugasnya:
+
+| Komponen | Peran Utama | Data yang Dikelola | Batas Keamanan |
+| :--- | :--- | :--- | :--- |
+| **Voter App** *(Klien)* | Antarmuka e-KYC, surat suara, enkripsi pilihan, pembuatan bukti matematis, dan tampilan bukti QR | Pilihan mentah *(hanya sesaat di memori perangkat sebelum dienkripsi)* & kunci sesi | Pilihan mentah langsung dihapus dari memori setelah dienkripsi |
+| **Verifier App** *(Terpisah)* | Memindai QR / mengecek kode pelacakan (*tracking code*) dari luar *Voter App* | Kode *hash* surat suara & salinan data papan pengumuman publik | Tidak terhubung ke data identitas maupun kunci privat |
+| **Auth & e-KYC Service** | Memvalidasi NIK, KK, OTP, OCR e-KTP, *liveness check*, dan mengelola daftar pemilih (DPT) | **DB 1:** Identitas pemilih, status hak pilih, kunci tanda tangan sementara, serta PIN *(jika diaktifkan)* | Tidak pernah menerima surat suara (baik mentah maupun terenkripsi) |
+| **Ballot Collector Service** | Menerima "amplop ganda", memvalidasi tanda tangan luar, dan menangani fitur *re-vote* | **DB 2:** Amplop ganda masuk (identitas di luar, pilihan terenkripsi di dalam) | Hanya melihat *siapa* yang sudah mengirim suara, tidak bisa membaca *siapa* yang dipilih |
+| **Bulletin Board Publik** | Menyimpan daftar kode *hash* dan bukti kriptografi yang dapat dilihat siapa saja | Daftar *confirmation code* tanpa identitas pemilih dan *ciphertext* | Bersifat *append-only* (catatan tidak bisa diubah diam-diam) |
+| **Tally & Mixing Service** *(Offline)* | Melepas amplop luar, menjumlahkan suara terenkripsi, dan mendekripsi total akhir | Seluruh amplop dalam setelah penutupan pemilu + pecahan kunci privat kolektif | Baru aktif setelah pemilu tutup; tidak boleh tersambung ke internet saat penghitungan |
+
+---
+
+### 2. Alur Kerja End-to-End Aplikasi
+
+1. **Persiapan & Pembuatan Kunci Pemilu (Key Ceremony):** Dilakukan bersama oleh panitia dan pengawas independen sebelum hari pencoblosan.
+Sebelum aplikasi dibuka untuk pemilih, para pemegang amanat (dalam simulasi: admin sistem, pengawas, dan auditor independen) membuat pasangan kunci kriptografi **threshold**:
+
+    * **Kunci Publik (*Public Key*)** disematkan ke dalam **Voter App** dan dipakai oleh perangkat semua pemilih untuk mengenkripsi surat suara.
+    * **Kunci Privat (*Private Key*)** dipecah ke beberapa pihak berbeda (misalnya skema 3 dari 5 pihak wajib hadir). Selama tidak cukup banyak pemegang kunci yang berkumpul, tidak seorang pun—termasuk pengembang atau admin *server*—dapat membaca isi surat suara.
+
+2. **Registrasi & Verifikasi Identitas Full Online (e-KYC):** Tanpa akun atau PIN sebelumnya — seluruh proses berlangsung di aplikasi.
+Karena pemilih baru pertama kali masuk dan belum memiliki akun, tahap ini menggabungkan tiga lapis pembuktian ke **Auth & e-KYC Service**:
+
+    1. **Pencocokan Data Dasar:** Pemilih mengisi **NIK (16 digit)**, **Nomor KK (16 digit)** atau **Tanggal Lahir** (Nomor KK lebih kuat karena tidak tercetak di fisik KTP), serta **Nomor HP / Email aktif**.
+    2. **Verifikasi Kontak (OTP):** Sistem mengirim **OTP 6 digit** ke nomor HP/email untuk memastikan kontak tersebut aktif dan dikuasai pemilih.
+    3. **Bukti Kepemilikan Kartu (OCR e-KTP):** Pemilih memindai fisik KTP-el melalui kamera aplikasi (opsi lanjutan: pembacaan cip **NFC e-KTP**). Data hasil baca dicocokkan dengan input awal dan database simulasi Dukcapil.
+    4. **Biometrik Aktif (*Liveness Detection*):** Pemilih melakukan pemindaian wajah bergerak (misalnya berkedip atau menoleh) guna memastikan bukan foto atau rekaman layar, lalu wajah dicocokkan (*face matching*) dengan foto identitas.
+    5. **Pembuatan PIN 6 Digit *(Opsional)*:** Setelah lolos e-KYC, pemilih dapat membuat **PIN 6 digit** atau mengaktifkan biometrik perangkat (Face ID/sidik jari) agar tidak perlu mengulang *scan* e-KTP jika ingin masuk kembali untuk mengecek bukti QR atau melakukan *re-vote*. *(Untuk prototipe paling sederhana, langkah PIN ini bisa dilewati dengan skema sesi sekali pakai).*
+
+3. **Penerbitan Sesi Aman & Kunci Tanda Tangan:** Hanya diberikan jika NIK terdaftar di DPT dan masa pemilihan sedang aktif.
+* **Auth Service** memeriksa status hak pilih serta daerah pemilihan (Dapil) pemilih di **DB 1**.
+    * Jika valid, aplikasi menerbitkan **token sesi sementara** (melalui jalur terenkripsi *mutual TLS*) sekaligus **kunci tanda tangan digital sementara (*ephemeral signing key*)** milik perangkat pemilih (dalam konteks Indonesia, ini mensimulasikan fungsi sertifikat elektronik BSrE).
+    * **Voter App** mengunduh daftar kandidat yang sesuai dengan Dapil pemilih dan *Public Key* pemilu.
+
+4. **Pemilihan & Enkripsi di Perangkat Pemilih:** Pilihan suara tidak pernah keluar dari perangkat dalam bentuk teks biasa.
+Saat pemilih menentukan pilihan lalu menekan tombol **Enkripsi & Kirim Suara**, seluruh proses kriptografi terjadi secara lokal di ponsel:
+
+    1. **Pengkodean Pilihan:** Pilihan diterjemahkan menjadi nilai biner per kandidat (contoh: Kandidat A = `1`, Kandidat B = `0`).
+    2. **Enkripsi Homomorfik (*Exponential ElGamal*):** Nilai tersebut dienkripsi menggunakan *Public Key* pemilu menjadi **`ciphertext`**. Enkripsi ini dilengkapi angka acak (*nonce*), sehingga dua orang yang memilih kandidat sama pun akan menghasilkan rangkaian *ciphertext* yang sama sekali berbeda.
+    3. **Bukti Validitas (*Zero-Knowledge Proof*):** Aplikasi membentuk bukti matematis (protokol **Chaum-Pedersen**) yang membuktikan bahwa surat suara itu sah (benar-benar memilih sesuai kuota, bukan angka curang seperti `99` atau `-1`), tanpa membuka isi pilihannya.
+
+5. **Pembungkusan Amplop Ganda & Pengiriman:** Mendukung kirim ulang (re-vote) untuk mencegah intimidasi dan politik uang.
+1. **Voter App** memasukkan `ciphertext` beserta bukti *Zero-Knowledge Proof* ke dalam **amplop dalam**, lalu menandatanganinya secara digital di bagian **amplop luar**.
+    2. Paket amplop ganda dikirim ke **Ballot Collector Service**.
+    3. Collector memvalidasi keaslian tanda tangan amplop luar ke **Auth Service** serta memverifikasi bukti *Zero-Knowledge Proof* bahwa format surat suara sah.
+    4. Jika NIK yang sama sebelumnya sudah pernah mengirim suara (**re-vote**), amplop lama langsung ditandai tidak berlaku (*superseded*) dan digantikan oleh amplop yang paling baru.
+    5. Server mencatat sidik jari (*hash*) surat suara terenkripsi tersebut ke **Bulletin Board Publik** dan mengembalikan **Kode Konfirmasi (*Tracking Code*)** dalam bentuk teks alfanumerik serta **QR Code** ke layar pemilih.
+
+6. **Verifikasi Mandiri via Aplikasi Terpisah:** Menggunakan Verifier App independen agar tidak dimanipulasi malware di aplikasi pemilih.
+1. Pemilih membuka **Verifier App** di perangkat lain (atau aplikasi terpisah) dan memindai **QR Code** dari layar bukti.
+    2. **Verifier App** mengecek ke **Bulletin Board Publik** untuk memastikan `confirmation code` dari surat suara tersebut benar-benar tercatat utuh dan belum diubah saat melintasi jaringan.
+    3. Jika *malware* di ponsel mencoba mengganti suara sebelum terkirim, hasil verifikasi *hash* tidak akan cocok dengan kode yang terekam.
+
+7. **Anonimisasi, Penghitungan Homomorfik & Audit Publik:** Baru dijalankan secara offline setelah waktu pencoblosan ditutup.
+1. **Pelepasan Amplop Luar (*De-enveloping* & Pengacakan):** Hanya amplop terakhir yang sah dari setiap pemilih yang diambil. Sistem **melepas seluruh amplop luar** (tanda tangan digital, identitas pemilih, serta metadata waktu pengiriman) sehingga tidak ada lagi tautan ke NIK, lalu urutan amplop dalam diacak sebelum masuk ke tahap penghitungan.
+    2. **Penjumlahan Terenkripsi (*Homomorphic Tallying*):** Seluruh `ciphertext` amplop dalam dijumlahkan secara matematis **dalam kondisi masih terenkripsi** untuk menghasilkan satu total `ciphertext` per kandidat. Surat suara individu tidak pernah dibuka satu per satu.
+    3. **Dekripsi Kolektif (*Threshold Decryption*):** Para pemegang pecahan kunci privat berkumpul untuk membuka **hanya total penjumlahan akhir** tiap kandidat (disertai bukti matematis bahwa dekripsi dilakukan secara jujur).
+    4. **Audit Terbuka:** Seluruh log penghitungan, bukti ZKP, dan daftar kode konfirmasi (tanpa nama/NIK) dipublikasikan sehingga akademisi, saksi, dan publik bisa memverifikasi ulang hasil penghitungan menggunakan *software verifier* terbuka.
+
+---
+
+### 3. Bedah Teknis: Struktur Amplop Ganda Digital
+
+Sistem **amplop ganda** meniru mekanisme pemilu pos tradisional agar dua prinsip yang bertentangan (**hanya pemilih sah yang boleh memilih** dan **pilihan wajib tetap rahasia**) dapat berjalan bersamaan:
+
+* **Amplop Luar (Fungsi Autentikasi):** Diibaratkan amplop luar yang berisi nama dan tanda tangan pemilih. *Server* membutuhkannya untuk memeriksa: *"Apakah orang ini terdaftar di DPT? Apakah ia sudah pernah mengirim suara sebelumnya?"*
+* **Amplop Dalam (Fungsi Kerahasiaan):** Diibaratkan amplop polos tertutup rapat di dalamnya. Karena dikunci memakai *Public Key* pemilu, *server* penerima tidak bisa membaca isinya dan tidak boleh melepaskan segelnya sampai proses pemisahan identitas selesai.
+
+Gambaran konseptual paket data (JSON) yang dikirim oleh **Voter App** ke **Ballot Collector**:
+
+```json
+{
+  "amplop_luar": {
+    "session_token": "tok_ephemeral_8f2a9c...",
+    "dapil_id": "DKI-01",
+    "timestamp": "2026-12-26T10:30:00Z",
+    "voter_signature": "SIG_RSA_ECDSA_d72f91b8...",
+    "amplop_dalam": {
+      "election_id": "PILPRES-PROTO-2026",
+      "encrypted_ballot": {
+        "kandidat_01": { "ciphertext_c1": "0x91ab...", "ciphertext_c2": "0x42fe..." },
+        "kandidat_02": { "ciphertext_c1": "0x17cd...", "ciphertext_c2": "0x88aa..." }
+      },
+      "zero_knowledge_proof": {
+        "algorithm": "Chaum-Pedersen",
+        "valid_selection_proof": "0x55d0..."
+      },
+      "tracking_hash": "A8F2-91C4-E7B0"
+    }
+  }
+}
+```
+
+Begitu masa pencoblosan ditutup, seluruh properti di level `amplop_luar` (`session_token`, `timestamp`, `voter_signature`) **dibuang secara permanen**. Yang diteruskan ke mesin hitung hanyalah isi `amplop_dalam` dalam urutan acak, sehingga meskipun nanti hasil akhir sudah diumumkan, tidak ada pihak yang bisa melacak balik surat suara mana milik siapa.
+
+---
+
+### 4. Mekanisme Perlindungan Kriptografi & Anti-Intimidasi
+
+* **Enkripsi Homomorfik (*Exponential ElGamal*):** Berbeda dari enkripsi biasa yang harus dibuka satu per satu sebelum dijumlahkan, sifat homomorfik memungkinkan sistem menghitung `Enkripsi(1) + Enkripsi(0) + Enkripsi(1) = Enkripsi(2)`. Artinya, privasi individu tetap utuh selama proses hitung.
+* **Zero-Knowledge Proof (*Chaum-Pedersen*):** Mencegah celah manipulasi surat suara di perangkat pemilih yang sudah dimodifikasi. *Server* dapat memastikan pemilih tidak menyisipkan nilai angka palsu (misalnya mengirim suara bernilai `100` ke salah satu kandidat) **tanpa perlu membuka isi surat suara**.
+* **Hak *Re-Vote* & Pembatalan di TPS:** Mengatasi kelemahan utama pemungutan suara di luar TPS—yakni pemilih yang diawasi, dipaksa, atau dibayar untuk memilih kandidat tertentu. Pemilih dapat mengganti suaranya kembali kapan saja sebelum penutupan (suara terakhir yang dihitung), dan dalam skenario hibrida nasional, datang ke TPS fisik pada hari-H dapat langsung membatalkan suara digital sebelumnya.
+* **Transparansi Kode (*Open Source* & *Bug Bounty*):** Kode sumber *Voter App*, *Verifier App*, dan modul penghitungan dibuka ke publik agar komunitas keamanan siber bisa mengaudit kebenaran algoritma enkripsi dan pelepasan amplop sebelum sistem dipakai.
+
+---
+
+### 5. Matriks Batas Keamanan (Siapa Bisa Melihat Apa?)
+
+Tabel ini memastikan tidak ada satu titik kegagalan (*single point of failure*) di dalam sistem:
+
+| Pihak / Layanan | Bisa Melihat Identitas (NIK)? | Bisa Melihat Pilihan Suara? | Bisa Mengubah Suara Diam-diam? |
+| :--- | :--- | :--- | :--- |
+| **Auth & e-KYC Service** | Ya | Tidak | Tidak |
+| **Ballot Collector Service** | Hanya metadata / tanda tangan luar sementara | Tidak (terenkripsi *Public Key*) | Tidak (akan gagal cek *tracking hash* & audit) |
+| **Admin / Satu Pengawas** | Hanya sesuai hak akses DB 1 | Tidak (kunci privat dipecah *threshold*) | Tidak (terdeteksi bukti ZKP & tanda tangan) |
+| **Publik / Auditor Independen** | Tidak | Tidak (hanya total akhir) | Tidak (bisa menghitung ulang dari log *Bulletin Board*) |
+| **Pemilih (Pemilik Akun)** | Ya (miliknya sendiri) | Ya (di perangkatnya sebelum dienkripsi) | Hanya suaranya sendiri via *re-vote* sebelum tutup |
+
+---
+
+### 6. Pemetaan Alur Kerja ke Layar Aplikasi (Prototipe)
+
+Secara langsung, keseluruhan arsitektur di atas tercermin dalam urutan layar berikut di antarmuka **SuaraDigital**:
+
+1. **Verifikasi Identitas Awal (Input NIK, KK/Tanggal Lahir, No. HP) → OTP → Pindai e-KTP → Liveness Check** *(menjalankan Tahap e-KYC & Auth Service)*.
+2. **Buat PIN 6 Digit *(opsional)*** *(memudahkan login ulang tanpa mengulang e-KYC untuk cek bukti atau re-vote)*.
+3. **Dasbor Pemilih** *(menampilkan status terverifikasi dari Auth Service, Dapil, dan hitung mundur waktu pemilihan)*.
+4. **Surat Suara Digital** *(mengambil kandidat sesuai Dapil setelah token sesi aktif)*.
+5. **Konfirmasi & Proses Enkripsi** *(menjalankan enkripsi ElGamal, pembuatan ZKP, dan pembungkusan amplop ganda lokal di perangkat)*.
+6. **Bukti QR & Verifier App** *(menampilkan `tracking_hash` / QR Code dari Bulletin Board serta pemberitahuan hak memilih ulang sebelum periode ditutup)*.

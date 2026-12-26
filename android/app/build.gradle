@@ -1,0 +1,61 @@
+plugins { id "com.android.application" }
+
+// Alamat server. 10.0.2.2 adalah komputer host bila dilihat dari emulator.
+// Untuk ponsel sungguhan: gradlew assembleDebug -PserverUrl=https://alamat-anda
+def serverUrl = providers.gradleProperty("serverUrl").getOrElse("http://10.0.2.2:3000")
+
+android {
+    namespace = "id.suaradigital"
+    compileSdk = 37
+    defaultConfig {
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+        buildConfigField "String", "SERVER_URL", "\"$serverUrl\""
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    flavorDimensions = ["aplikasi"]
+    productFlavors {
+        pemilih {
+            applicationId = "id.suaradigital.pemilih"
+            buildConfigField "String", "START", "\"voter\""
+        }
+        verifier {
+            applicationId = "id.suaradigital.verifier"
+            buildConfigField "String", "START", "\"verifier\""
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.activity:activity:1.13.0"
+    implementation "androidx.webkit:webkit:1.17.1"
+}
+
+// Salin halaman web milik aplikasi ini saja ke dalam APK.
+abstract class BundleWeb extends DefaultTask {
+    @InputDirectory @PathSensitive(PathSensitivity.RELATIVE) abstract DirectoryProperty getWeb()
+    @Input abstract Property<String> getPage()
+    @OutputDirectory abstract DirectoryProperty getOutput()
+    @Inject abstract FileSystemOperations getFs()
+
+    @TaskAction void run() {
+        fs.sync {
+            into output
+            from(web.dir("public")) { include "${page.get()}/**", "assets/**", "vendor/**" }
+            from(web.dir("shared")) { into "shared" }
+        }
+    }
+}
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def task = tasks.register("bundleWeb${variant.name.capitalize()}", BundleWeb) {
+        web = layout.projectDirectory.dir("../../app")
+        page = variant.flavorName == "pemilih" ? "voter" : "verifier"
+    }
+    variant.sources.assets.addGeneratedSourceDirectory(task) { it.output }
+}

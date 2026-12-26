@@ -1,0 +1,30 @@
+@font-face { font-family: "Inter"; src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Source Code Pro"; src: url("/assets/fonts/source-code-pro-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Material Symbols Outlined"; src: url("/assets/fonts/ikon.woff2") format("woff2"); font-weight: 400; font-display: block; }
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  .material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: 400; font-style: normal; letter-spacing: normal; text-transform: none; font-feature-settings: "liga"; display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; flex-shrink: 0; }
+  [hidden] { display: none !important; }
+}
+@layer components {
+  .screen { @apply min-h-screen flex flex-col max-w-md mx-auto; }
+  .card { @apply w-full bg-light-surface-card text-light-on-surface-card border border-light-outline-subtle rounded-lg p-gutter-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)]; }
+  .btn { @apply w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md font-headline text-label-lg active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-opacity disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-light-primary text-light-on-primary shadow-sm hover:opacity-95; }
+  .btn-secondary { @apply btn bg-light-surface-card text-light-primary border border-light-outline hover:bg-light-surface-muted; }
+  .btn-icon { @apply inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-subtle hover:bg-light-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary; }
+  .link { @apply font-headline text-label-md text-light-primary underline underline-offset-4 hover:opacity-80 py-gutter-sm; }
+  .field { @apply w-full min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-light-surface-card text-light-on-surface-card border border-light-outline text-body-lg placeholder:text-light-on-surface-muted/60 focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none; }
+  .code-field { @apply field text-center font-mono text-[24px] tracking-[0.4em] tabular-nums; }
+  .muted { @apply font-body text-body-md text-light-on-surface-muted text-pretty; }
+  .note { @apply rounded-md p-gutter-lg flex items-start gap-gutter-md font-body text-body-md border border-light-outline-subtle; }
+  .demo { @apply note bg-info-container text-on-info-container; }
+  .error { @apply rounded-md px-gutter-lg py-gutter-md bg-light-error-container text-light-on-error-container font-body text-body-md; }
+  .bar { @apply fixed bottom-0 inset-x-0 z-20 bg-light-surface-card border-t border-light-outline-subtle px-page-margin py-gutter-lg; }
+  .num { @apply inline-flex items-center justify-center w-8 h-8 rounded font-headline text-label-md tabular-nums shrink-0; }
+}

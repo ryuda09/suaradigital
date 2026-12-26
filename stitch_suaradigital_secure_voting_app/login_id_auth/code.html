@@ -1,0 +1,173 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login &amp; ID Auth — SuaraDigital</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#0D9488',
+        'verified-container': '#E6F7F5',
+        'on-verified-container': '#005049',
+        'info-container': '#EBF1FF',
+        'on-info-container': '#133155',
+        'light-primary': '#1E3A5F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EBF1FF',
+        'light-on-primary-container': '#133155',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#0F172A',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface-muted': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-subtle': '#E2E8F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-page-margin py-section max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand Header -->
+    <header class="pt-8 flex flex-col items-center text-center gap-gutter-md">
+      <!-- Abstract Shield + Checkmark Geometric Mark -->
+      <div class="w-16 h-16 rounded-lg bg-light-surface-card border border-light-outline-subtle shadow-[0_2px_8px_rgba(15,23,42,0.04)] flex items-center justify-center">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 3L5.5 8.25V17.25C5.5 25.125 10.83 32.43 18 34.25C25.17 32.43 30.5 25.125 30.5 17.25V8.25L18 3Z" fill="#1E3A5F"></path>
+          <path d="M13.25 18.25L16.5 21.5L23.25 14.75" stroke="#0D9488" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-display-lg-mobile text-light-primary" data-design-text-token="display-lg-mobile">SuaraDigital</h1>
+        <p class="font-body text-body-md text-light-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-md">
+          Secure digital voter verification and encrypted ballot portal.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="my-auto py-section">
+      <section class="bg-light-surface-card border border-light-outline-subtle rounded-lg p-gutter-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] flex flex-col gap-section">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface-card" data-design-text-token="headline-md">Sign in with Citizen ID</h2>
+          <p class="font-body text-body-md text-light-on-surface-muted text-pretty" data-design-text-token="body-md">
+            Enter your 16-digit national identification number to begin biometric verification.
+          </p>
+        </div>
+
+        <form id="auth-form" class="flex flex-col gap-gutter-xl" onsubmit="return false;">
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="w-full flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">16-Digit Citizen ID</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-light-on-surface-muted text-[20px] absolute left-4 pointer-events-none" aria-hidden="true">badge</span>
+              <input id="citizen-id-input" type="text" inputmode="numeric" maxlength="19" value="3175 8821 4409 0042" placeholder="3175 0000 0000 0042" aria-describedby="citizen-id-hint" class="w-full min-h-[48px] pl-11 pr-gutter-lg py-gutter-md rounded-md bg-light-surface-card text-light-on-surface-card border border-light-outline font-mono text-mono-md tabular-nums placeholder:text-light-on-surface-muted focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 focus:outline-none">
+            </div>
+            <span id="citizen-id-hint" class="font-body text-label-sm text-light-on-surface-muted" data-design-text-token="label-sm">
+              16 digits • Verified locally on your device
+            </span>
+          </label>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="verify-btn" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-light-primary text-light-on-primary font-headline text-label-lg shadow-sm hover:opacity-95 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-opacity duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-lg">Verify with Biometrics</span>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Subtle Encryption Footer -->
+    <footer class="pb-gutter-md flex items-center justify-center gap-gutter-xs text-light-on-surface-muted">
+      <span class="material-symbols-outlined text-[16px] text-accent" aria-hidden="true">lock</span>
+      <span class="font-label text-label-sm text-light-on-surface-muted" data-design-text-token="label-sm">End-to-end encrypted</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var input = document.getElementById('citizen-id-input');
+      if (!input) return;
+      input.addEventListener('input', function (e) {
+        var digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+        var parts = digits.match(/.{1,4}/g);
+        e.target.value = parts ? parts.join(' ') : '';
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,5 @@
+# APK terikat ke alamat tunnel sementara; dibuat ulang oleh mulai-online.ps1
+apk-online/
+*.apk
+*.db
+rahasia.json

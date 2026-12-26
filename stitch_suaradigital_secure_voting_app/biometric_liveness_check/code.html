@@ -1,0 +1,165 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biometric Liveness Check — SuaraDigital</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#0D9488',
+        'verified-container': '#E6F7F5',
+        'on-verified-container': '#005049',
+        'info-container': '#EBF1FF',
+        'on-info-container': '#133155',
+        'light-primary': '#1E3A5F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EBF1FF',
+        'light-on-primary-container': '#133155',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-card': '#FFFFFF',
+        'light-on-surface-card': '#0F172A',
+        'light-surface-muted': '#F1F5F9',
+        'light-on-surface-muted': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-subtle': '#E2E8F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-page-margin py-gutter-lg max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Contextual Bar -->
+    <header class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-subtle hover:bg-light-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <h1 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Liveness Check</h1>
+
+      <span class="w-11 h-11 inline-flex items-center justify-center rounded-full bg-verified-container text-on-verified-container" aria-label="Encrypted session">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shield</span>
+      </span>
+    </header>
+
+    <!-- Camera Oval Overlay -->
+    <main class="flex flex-col items-center justify-center gap-section my-auto py-section">
+      <div class="relative flex items-center justify-center w-[280px] h-[340px]">
+        <!-- Circular/Oval Teal Progress Ring -->
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 280 340" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Track -->
+          <rect x="10" y="10" width="260" height="320" rx="130" stroke="#E2E8F0" stroke-width="6"></rect>
+          <!-- Active Teal Progress Ring (~72%) -->
+          <rect x="10" y="10" width="260" height="320" rx="130" stroke="#0D9488" stroke-width="6" stroke-linecap="round" stroke-dasharray="920" stroke-dashoffset="250"></rect>
+        </svg>
+
+        <!-- Camera Feed Oval Viewport -->
+        <div class="w-[244px] h-[304px] rounded-full overflow-hidden bg-light-surface-muted border border-light-outline-subtle shadow-[0_2px_8px_rgba(15,23,42,0.06)] relative">
+          <img src="images/image_1.png" alt="Live camera preview centered on voter face" class="w-full h-full object-cover object-center">
+          <!-- Subtle Corner Guide Marks -->
+          <div class="absolute inset-x-0 bottom-4 flex justify-center">
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-card/95 border border-light-outline-subtle text-on-verified-container font-label text-label-md shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-accent"></span>
+              <span data-design-text-token="label-md">72% Verified</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimalist Instruction Text -->
+      <div class="flex flex-col items-center text-center gap-gutter-sm px-gutter-lg">
+        <p class="font-headline text-headline-md text-light-primary text-balance" data-design-text-token="headline-md">
+          Blink slowly to verify identity
+        </p>
+        <p class="font-body text-body-md text-light-on-surface-muted max-w-prose text-pretty" data-design-text-token="body-md">
+          Keep your face centered inside the oval frame under even lighting.
+        </p>
+      </div>
+    </main>
+
+    <!-- Bottom Privacy Assurance -->
+    <footer class="pb-gutter-md">
+      <div class="bg-light-surface-card border border-light-outline-subtle rounded-md px-gutter-lg py-gutter-md flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[18px] text-accent shrink-0" aria-hidden="true">lock</span>
+        <span class="font-body text-label-sm text-light-on-surface-muted" data-design-text-token="label-sm">
+          Biometric frames are processed on-device and never stored.
+        </span>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>
